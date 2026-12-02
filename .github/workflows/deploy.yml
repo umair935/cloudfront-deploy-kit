@@ -1,0 +1,39 @@
+name: Deploy site
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**"]
+  workflow_dispatch:
+
+permissions:
+  id-token: write   # lets the job request an OIDC token for AWS
+  contents: read
+
+concurrency:
+  group: deploy-site
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # Skips cleanly until the repository variables from `terraform output` are set
+    if: vars.AWS_ROLE_ARN != ''
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'ap-south-1' }}
+      - name: Upload files
+        run: |
+          # HTML is revalidated on every visit; other assets can be cached for a day
+          aws s3 sync site/ "s3://${{ vars.S3_BUCKET }}" --delete --exclude "*.html" \
+            --cache-control "public, max-age=86400"
+          aws s3 sync site/ "s3://${{ vars.S3_BUCKET }}" --delete --exclude "*" --include "*.html" \
+            --cache-control "public, max-age=0, must-revalidate"
+      - name: Invalidate CloudFront cache
+        run: |
+          id=$(aws cloudfront create-invalidation --distribution-id "${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}" \
+            --paths "/*" --query Invalidation.Id --output text)
+          echo "Invalidation $id started"
