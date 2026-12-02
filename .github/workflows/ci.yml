@@ -16,9 +16,11 @@ jobs:
           terraform_version: "~1.9"
       - name: Format
         run: terraform fmt -check -recursive -diff
-      - name: Validate modules and example
+      # static-site needs an aliased us-east-1 provider passed in, so it is
+      # validated through the example that calls it
+      - name: Validate
         run: |
-          for dir in modules/static-site modules/github-oidc examples/basic; do
+          for dir in modules/github-oidc examples/basic; do
             echo "::group::$dir"
             terraform -chdir=$dir init -backend=false -input=false
             terraform -chdir=$dir validate
