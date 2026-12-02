@@ -1,0 +1,8 @@
+project           = "umair-site"
+bucket_name       = "umair-site-files-2026"
+github_repository = "umair935/cloudfront-deploy-kit"
+
+# Optional custom domain
+# domain_name            = "www.example.com"
+# alternate_domain_names = ["example.com"]
+# hosted_zone_id         = "Z0123456789ABCDEFGHIJ"
